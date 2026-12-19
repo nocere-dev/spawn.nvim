@@ -333,8 +333,17 @@ function M.create()
         end
     end
     
-    vim.keymap.set({ "n", "i" }, "<Tab>", switch_field, name_opts)
-    vim.keymap.set({ "n", "i" }, "<Tab>", switch_field, dir_opts)
+    vim.keymap.set({ "n", "i" }, "<Tab>", switch_field, {
+        buffer = name_buf,
+        silent = true,
+        noremap = true,
+    })
+    
+    vim.keymap.set({ "n", "i" }, "<Tab>", switch_field, {
+        buffer = dir_buf,
+        silent = true,
+        noremap = true,
+    })    
 
     vim.keymap.set(
         { "n", "i" },
