@@ -1,17 +1,57 @@
-
 local M = {}
-local theme = require("new_file.theme")
 
-theme.setup()
+local theme = require("spawn.theme")
+local noctalia = require("spawn.noctalia")
 
----Configure highlight-group links used by the dialog.
----@param opts? { theme?: { title?: string, active?: string, border?: string, palette_path?: string|false } }
+local defaults = {
+    theme = {
+        title = "FloatTitle",
+        active = "DiagnosticInfo",
+        border = "FloatBorder",
+        palette_path = false,
+    },
+}
+
+local current = vim.deepcopy(defaults)
+
 function M.setup(opts)
-    theme.setup(opts and opts.theme)
+    opts = opts or {}
+    current = vim.tbl_deep_extend("force", vim.deepcopy(defaults), opts)
+    theme.setup(current.theme)
 end
+
+function M.install_noctalia()
+    -- Installing the integration is an explicit request to enable it.
+    -- This also switches a development session out of palette_path = "".
+    local installed = noctalia.install()
+
+    if not installed then
+        return
+    end
+
+    current.theme.palette_path = false
+    theme.setup(current.theme)
+
+    vim.notify(
+        "Noctalia palette loaded into the spawn dialog.",
+        vim.log.levels.INFO,
+        { title = "Spawn" }
+    )
+end
+
+pcall(vim.api.nvim_del_user_command, "SpawnInstallNoctalia")
+
+vim.api.nvim_create_user_command(
+    "SpawnInstallNoctalia",
+    M.install_noctalia,
+    {
+        desc = "Install Noctalia palette integration",
+    }
+)
 
 function M.create()
     theme.refresh()
+
     local original_win = vim.api.nvim_get_current_win()
 
     -- ==========================================
@@ -31,17 +71,11 @@ function M.create()
         }
     end
 
-
     -- ==========================================
     -- INITIAL VALUES
     -- ==========================================
 
-    local cwd = vim.fn.expand("%:p:h")
-
-    if cwd == "" then
-        cwd = vim.fn.getcwd()
-    end
-
+    local cwd = vim.fn.getcwd()
 
     -- ==========================================
     -- BUFFERS
@@ -66,7 +100,6 @@ function M.create()
 
     vim.bo[main_buf].modifiable = false
 
-
     -- ==========================================
     -- WINDOW DIMENSIONS
     -- ==========================================
@@ -80,7 +113,6 @@ function M.create()
     local input_width = width - 14
     local input_col = col + 7
 
-
     -- ==========================================
     -- MAIN WINDOW
     -- ==========================================
@@ -92,7 +124,7 @@ function M.create()
         row = row,
         col = col,
         style = "minimal",
-        border = make_border("NewFileBorder"),
+        border = make_border("SpawnOuterBorder"),
         title = " CREATE FILE ",
         title_pos = "center",
         footer = " Enter: Confirm    Esc: Close ",
@@ -102,10 +134,9 @@ function M.create()
 
     vim.wo[main_win].winhighlight =
         "Normal:NormalFloat," ..
-        "FloatBorder:NewFileBorder," ..
-        "FloatTitle:NewFileTitle," ..
-        "FloatFooter:NewFileTitle"
-
+        "FloatBorder:SpawnOuterBorder," ..
+        "FloatTitle:SpawnTitle," ..
+        "FloatFooter:SpawnTitle"
 
     -- ==========================================
     -- INPUT WINDOWS
@@ -137,39 +168,35 @@ function M.create()
         zindex = 50,
     })
 
-
     -- ==========================================
     -- ACTIVE FIELD STYLING
     -- ==========================================
 
     local function update_active(active)
-
         local name_border = active == 1
-            and "NewFileActive"
-            or "NewFileBorder"
+            and "SpawnActive"
+            or "SpawnBorder"
 
         local dir_border = active == 2
-            and "NewFileActive"
-            or "NewFileBorder"
+            and "SpawnActive"
+            or "SpawnBorder"
 
         vim.wo[name_win].winhighlight =
             "Normal:NormalFloat," ..
             "FloatBorder:" .. name_border ..
-            ",FloatTitle:NewFileTitle"
+            ",FloatTitle:SpawnTitle"
 
         vim.wo[dir_win].winhighlight =
             "Normal:NormalFloat," ..
             "FloatBorder:" .. dir_border ..
-            ",FloatTitle:NewFileTitle"
+            ",FloatTitle:SpawnTitle"
     end
-
 
     -- ==========================================
     -- CLOSE WINDOWS
     -- ==========================================
 
     local function close()
-
         vim.cmd("stopinsert")
 
         for _, win in ipairs({
@@ -182,19 +209,16 @@ function M.create()
             end
         end
 
-        -- Restore the original editing window
         if vim.api.nvim_win_is_valid(original_win) then
             vim.api.nvim_set_current_win(original_win)
         end
     end
-
 
     -- ==========================================
     -- FIELD NAVIGATION
     -- ==========================================
 
     local function focus_directory()
-
         local filename = vim.trim(
             vim.api.nvim_buf_get_lines(name_buf, 0, 1, false)[1]
         )
@@ -222,13 +246,11 @@ function M.create()
         vim.cmd("startinsert!")
     end
 
-
     -- ==========================================
     -- FILE CREATION
     -- ==========================================
 
     local function create_file()
-
         vim.cmd("stopinsert")
 
         local filename = vim.trim(
@@ -239,7 +261,6 @@ function M.create()
             vim.api.nvim_buf_get_lines(dir_buf, 0, 1, false)[1]
         )
 
-        -- Prevent blank filenames
         if filename == "" then
             vim.notify("Enter a filename!", vim.log.levels.WARN)
             vim.api.nvim_set_current_win(name_win)
@@ -247,7 +268,6 @@ function M.create()
             return
         end
 
-        -- Prevent invalid filenames
         if filename == "." or filename == ".."
             or filename:find("/", 1, true) then
             vim.notify("Invalid filename!", vim.log.levels.WARN)
@@ -272,7 +292,6 @@ function M.create()
 
         local path = vim.fs.joinpath(directory, filename)
 
-        -- Prevent overwriting existing files
         if vim.uv.fs_stat(path) then
             vim.notify(
                 "File already exists!",
@@ -285,12 +304,9 @@ function M.create()
 
         close()
 
-        -- Open as an unsaved buffer
         vim.cmd("edit " .. vim.fn.fnameescape(path))
-
         vim.cmd("startinsert")
     end
-
 
     -- ==========================================
     -- KEYBINDINGS
@@ -330,7 +346,6 @@ function M.create()
         vim.keymap.set({ "n", "i" }, "<C-c>", close, opts)
     end
 
-
     -- ==========================================
     -- INITIAL STATE
     -- ==========================================
@@ -341,8 +356,6 @@ function M.create()
     vim.api.nvim_win_set_cursor(name_win, { 1, 0 })
 
     vim.cmd("startinsert!")
-
 end
 
 return M
-
