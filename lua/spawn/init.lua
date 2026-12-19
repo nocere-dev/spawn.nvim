@@ -322,6 +322,20 @@ function M.create()
         silent = true,
     }
 
+    local function switch_field()
+        if vim.api.nvim_get_current_win() == name_win then
+            focus_directory()
+        else
+            update_active(1)
+            vim.api.nvim_set_current_win(name_win)
+            vim.api.nvim_win_set_cursor(name_win, { 1, 0 })
+            vim.cmd("startinsert!")
+        end
+    end
+    
+    vim.keymap.set({ "n", "i" }, "<Tab>", switch_field, name_opts)
+    vim.keymap.set({ "n", "i" }, "<Tab>", switch_field, dir_opts)
+
     vim.keymap.set(
         { "n", "i" },
         "<CR>",
