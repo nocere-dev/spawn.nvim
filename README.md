@@ -1,10 +1,13 @@
-# spawn.nvim
+# Spawn.Nvim
 
-A simple floating file creator for Neovim. Create files without leaving your current editing session.
+A simple floating file creator for Neovim. Quickly create files in your current working directory or choose another destination, without leaving your current editing session.
+
+![spawn.nvim screenshot](assets/screenshot.png)
 
 ## Installation
 
 **lazy.nvim**
+
 ```lua
 {
     "nocere-dev/spawn.nvim",
@@ -13,6 +16,7 @@ A simple floating file creator for Neovim. Create files without leaving your cur
 ```
 
 **vim.pack**
+
 ```lua
 vim.pack.add({
     "https://github.com/nocere-dev/spawn.nvim",
@@ -20,11 +24,13 @@ vim.pack.add({
 ```
 
 **packer.nvim**
+
 ```lua
 use "nocere-dev/spawn.nvim"
 ```
 
 **vim-plug**
+
 ```vim
 Plug 'nocere-dev/spawn.nvim'
 ```
@@ -37,10 +43,27 @@ Open the file creator with:
 require("spawn").create()
 ```
 
-- Enter a filename and destination directory.
-- Press `Enter` to move between fields and create the file.
-- Press `Esc` to close the dialog.
-- The current working directory is used by default.
+### Keybinding
+
+Spawn doesn't define a global keybinding by default. Add your own to your Neovim configuration:
+
+```lua
+vim.keymap.set("n", "<leader>nf", function()
+    require("spawn").create()
+end, { desc = "Create file" })
+```
+
+### Dialog controls
+
+| Key | Action |
+|---|---|
+| `Tab` | Switch between filename and directory |
+| `Enter` | Move from filename to directory |
+| `Enter` | Create the file from the directory field |
+| `Esc` | Close the dialog |
+| `Ctrl-C` | Close the dialog |
+
+The current working directory is used by default, but you can specify another existing directory.
 
 ## Noctalia theming (optional)
 
