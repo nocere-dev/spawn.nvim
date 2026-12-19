@@ -44,21 +44,6 @@ require("spawn").setup()
 
 Run `:PlugInstall` to install the plugin.
 
-### Manual installation
-
-Clone the repository into Neovim's start package directory:
-
-```bash
-git clone https://github.com/nocere-dev/spawn.nvim \
-    ~/.local/share/nvim/site/pack/plugins/start/spawn.nvim
-```
-
-Then add the following to your Neovim configuration:
-
-```lua
-require("spawn").setup()
-```
-
 ## Setup
 
 After installation, Spawn is ready to use. No additional configuration is required.
@@ -204,15 +189,6 @@ Then run:
 ```vim
 :PlugClean
 ```
-
-**Manual installation**
-
-Remove the plugin directory:
-
-```bash
-rm -rf ~/.local/share/nvim/site/pack/plugins/start/spawn.nvim
-```
-
 ### Removing the Noctalia integration
 
 The Noctalia integration installs three files:
